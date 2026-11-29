@@ -184,9 +184,9 @@ function clips(s,P,advance){
  <div class="next"><button class="ghost" id="mark">סמן את הקטע כנצפה</button><button class="primary" id="adv">למחסום</button></div>`;
  const setNow=()=>{const k=CLIPS[cur];$('#nowt').textContent=k.t;$('#oy').href=yturl(cur);$('#oy').textContent=k.e?ltr(`פתח ביוטיוב מ-${fmt(k.s)}`):'פתח ביוטיוב';P.querySelectorAll('.cl').forEach(b=>b.classList.toggle('on',b.dataset.c===cur))};
  const watched=c=>{S.clips[c]=1;save();const w=P.querySelector(`.cl[data-c="${c}"] .w`);if(w){w.textContent='נצפה';w.classList.add('y')};const rb=document.querySelector('.rail button[data-k="clips"]');if(rb&&stepDone(s,'clips'))rb.classList.add('ok')};
- const fail=()=>{$('#pl').innerHTML=`<div class="fallback"><div><p>הנגן לא נטען כאן.</p><a class="primary" style="text-decoration:none;display:inline-block" href="${yturl(cur)}" target="_blank" rel="noopener">${ltr(`צפה ביוטיוב מ-${fmt(CLIPS[cur].s)}`)}</a></div></div>`};
+ const fail=()=>{if(!$('#pl'))return;$('#pl').innerHTML=`<div class="fallback"><div><p>הנגן לא נטען כאן.</p><a class="primary" style="text-decoration:none;display:inline-block" href="${yturl(cur)}" target="_blank" rel="noopener">${ltr(`צפה ביוטיוב מ-${fmt(CLIPS[cur].s)}`)}</a></div></div>`};
  const play=(auto)=>{setNow();const k=CLIPS[cur];
-  loadYT().then(r=>{if(r==='fail'||!window.YT){fail();return}
+  loadYT().then(r=>{if(!$('#pl'))return;if(r==='fail'||!window.YT){fail();return}
    if(!$('#ytp')){$('#pl').innerHTML='<div id="ytp"></div>'}
    try{YTP&&YTP.destroy&&YTP.destroy()}catch(e){}
    YTP=new YT.Player('ytp',{videoId:v(cur).id,host:'https://www.youtube-nocookie.com',playerVars:{start:k.s||0,...(k.e?{end:k.e}:{}),rel:0,modestbranding:1,hl:'he',autoplay:auto?1:0,playsinline:1},
