@@ -281,29 +281,42 @@ lastPort=matchMedia('(max-width:980px)').matches;
 route();
 }
 
-/* ---------- ראשי תיבות: tooltip על כל ראשי תיבות באתר ---------- */
+/* ---------- ראשי תיבות ומושגים: הסבר בריחוף/הקשה ----------
+   ראשי תיבות (ABBR): קו מנוקד, בכל מופע.
+   מושגים חוזרים (CONCEPTS): קו מקווקו, רק במופע הראשון בכל קטע, עם קישור לתחנה שמסבירה אותם במלואם.
+   לא מסמנים במקומות שבהם ההסבר יסגיר תשובה: שאלה שלא נענתה, תרגיל, כרטיסייה. */
 (()=>{
- const M=new Map(ABBR.map(([k,v])=>[k,v]));
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const esc2=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/"/g,'["״]');
- const keys=[...M.keys()].sort((a,b)=>b.length-a.length).map(esc2).join('|');
- // קודם ראשי התיבות כמו שהם, ורק אם אין התאמה: עם אותיות שימוש (ה/ו/ב/ל/מ/ש/כ) לפניהם
- const RX=new RegExp(`(?<![\\u05D0-\\u05EA])(?:(${keys})|([והבלמשכ]{1,3}?)(${keys}))(?![\\u05D0-\\u05EA])`,'g');
- const norm=k=>k.replace(/״/g,'"');
- const SKIP='script,style,textarea,input,svg,.ab,.tip,code,header.bar,h1';
+ const HEB='\\u05D0-\\u05EA';
+ const rxEsc=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/"/g,'["״]').replace(/'/g,"['׳]");
+ const build=keys=>{const alt=keys.sort((a,b)=>b.length-a.length).map(rxEsc).join('|');
+  return new RegExp(`(?<![${HEB}])(?:(${alt})|([והבלמשכ]{1,3}?)(${alt}))(?![${HEB}])`,'g')};
+ const norm=k=>k.replace(/״/g,'"').replace(/׳/g,"'");
+ const AB=new Map(ABBR);
+ const CN=new Map();CONCEPTS.forEach(([forms,def,home],id)=>forms.forEach(f=>CN.set(f,{id,def,home})));
+ const RXA=build([...AB.keys()]),RXC=build([...CN.keys()]);
+ const SKIP='script,style,textarea,input,svg,code,.ab,.cn,.tip,header.bar,h1,.fc,.qq,.opt';
+ const skip=el=>!el||el.closest(SKIP)||(el.closest('.ex')&&!el.closest('.res,.x'));
+ const curSt=()=>(location.hash.match(/^#st\/(s\d+)/)||[])[1];
+ let seen=new WeakMap();
+ const scope=el=>el.closest('.exp,.q,.drawer,.page')||el.closest('article')?.parentElement||el.closest('main')||document.body;
+ function textNodes(root,test){
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>test.test(n.data)&&!skip(n.parentElement)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const L=[];while(w.nextNode())L.push(w.currentNode);return L}
+ function wrap(n,RX,make){const t=n.data;RX.lastIndex=0;let m,last=0,frag=null;
+  while((m=RX.exec(t))){const key=m[1]||m[3],pre=m[1]?'':m[2];const el=make(norm(key),key,n);if(!el)continue;
+   frag=frag||document.createDocumentFragment();frag.append(t.slice(last,m.index)+pre,el);last=m.index+m[0].length}
+  if(frag){frag.append(t.slice(last));n.replaceWith(frag)}}
  function scan(root){
-  if(!root||root.nodeType!==1||root.closest?.(SKIP))return;
-  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
-   if(!/["״]/.test(n.data))return NodeFilter.FILTER_REJECT;
-   const p=n.parentElement;return !p||p.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
-  const list=[];while(w.nextNode())list.push(w.currentNode);
-  list.forEach(n=>{const t=n.data;RX.lastIndex=0;let m,last=0,frag=null;
-   while((m=RX.exec(t))){const key=m[1]||m[3];const pre=m[1]?'':m[2];const def=M.get(norm(key));if(!def)continue;
-    frag=frag||document.createDocumentFragment();
-    frag.append(t.slice(last,m.index)+pre);
-    const a=document.createElement('abbr');a.className='ab';a.dataset.t=def;a.textContent=key;a.tabIndex=0;a.setAttribute('aria-label',`${key}: ${def}`);
-    frag.append(a);last=m.index+m[0].length}
-   if(frag){frag.append(t.slice(last));n.replaceWith(frag)}});
+  if(!root||root.nodeType!==1||skip(root)&&root!==document.body)return;
+  const here=curSt();
+  // מושגים קודם (ביטויים ארוכים), ורק במופע הראשון בכל קטע
+  textNodes(root,/[\u05D0-\u05EA]/).forEach(n=>wrap(n,RXC,(k,raw,node)=>{const c=CN.get(k);if(!c||c.home===here)return null;
+   const sc=scope(node.parentElement);let set=seen.get(sc);if(!set){set=new Set();seen.set(sc,set)}
+   if(set.has(c.id))return null;set.add(c.id);
+   const a=document.createElement('span');a.className='cn';a.dataset.c=c.id;a.textContent=raw;a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label',`${raw}: ${c.def}`);return a}));
+  textNodes(root,/["״]/).forEach(n=>wrap(n,RXA,(k,raw)=>{const d=AB.get(k);if(!d)return null;
+   const a=document.createElement('abbr');a.className='ab';a.dataset.t=d;a.textContent=raw;a.tabIndex=0;a.setAttribute('aria-label',`${raw}: ${d}`);return a}));
  }
  let q=new Set(),raf=0;
  const flush=()=>{raf=0;const s=[...q];q.clear();s.forEach(scan)};
@@ -311,25 +324,32 @@ route();
   .observe(document.body,{childList:true,subtree:true});
  scan(document.body);
 
- // tooltip אחד צף, ממוקם ליד המילה ונשאר בתוך המסך
+ // tooltip אחד צף. למושגים יש בו קישור, ולכן אפשר להעביר אליו את העכבר
  const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.append(tip);
- let cur=null;
+ let cur=null,hideT=0;
  const hidden=a=>{const b=a.closest('.recall b,.recall strong');return b&&!b.classList.contains('rv')};
- function show(a){if(hidden(a))return;cur=a;tip.innerHTML=`<b>${esc(a.textContent)}</b> ${esc(a.dataset.t)}`;tip.hidden=false;
-  const r=a.getBoundingClientRect(),tw=Math.min(300,innerWidth-24);tip.style.maxWidth=tw+'px';
+ function show(a){if(hidden(a))return;clearTimeout(hideT);cur=a;
+  if(a.classList.contains('cn')){const [forms,def,home]=CONCEPTS[+a.dataset.c];const i=ST.findIndex(x=>x.id===home);
+   tip.innerHTML=`<b>${esc(a.textContent)}</b> ${esc(def)}<a class="more" href="#st/${home}/brief">בהרחבה: תחנה ${i+1}, ${esc(ST[i].t)}</a>`}
+  else tip.innerHTML=`<b>${esc(a.textContent)}</b> ${esc(a.dataset.t)}`;
+  tip.hidden=false;
+  const r=a.getBoundingClientRect(),tw=Math.min(320,innerWidth-24);tip.style.maxWidth=tw+'px';
   const th=tip.offsetHeight,tw2=tip.offsetWidth;
   let x=r.left+r.width/2-tw2/2;x=Math.max(12,Math.min(x,innerWidth-tw2-12));
   let y=r.top-th-8;const below=y<8;if(below)y=r.bottom+8;
   tip.style.left=x+scrollX+'px';tip.style.top=y+scrollY+'px';tip.classList.toggle('below',below)}
- function hide(){cur=null;tip.hidden=true}
+ function hide(){clearTimeout(hideT);cur=null;tip.hidden=true}
+ const later=()=>{clearTimeout(hideT);hideT=setTimeout(hide,250)};
  const fine=matchMedia('(hover:hover) and (pointer:fine)');
- document.addEventListener('mouseover',e=>{if(!fine.matches)return;const a=e.target.closest?.('.ab');if(a&&a!==cur)show(a);else if(!a&&cur)hide()});
- document.addEventListener('focusin',e=>{const a=e.target.closest?.('.ab');if(a){if(a.matches(':focus-visible'))show(a)}else if(cur)hide()});
- // במגע: לחיצה על ראשי תיבות בטקסט פותחת/סוגרת. בתוך כפתור או קישור הלחיצה נשארת של הכפתור
- document.addEventListener('click',e=>{const a=e.target.closest?.('.ab');
-  if(a&&!fine.matches&&!a.closest('a,button,label,.tag,.opt,[role=button]')&&!hidden(a)){e.preventDefault();cur===a?hide():show(a);return}
-  if(!a&&cur)hide()},true);
- addEventListener('scroll',()=>cur&&!fine.matches?show(cur):cur&&hide(),{passive:true});
- addEventListener('hashchange',hide);
- document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+ const T='.ab,.cn';
+ document.addEventListener('mouseover',e=>{if(!fine.matches)return;const a=e.target.closest?.(T);
+  if(a){a!==cur?show(a):clearTimeout(hideT)}else if(e.target.closest?.('.tip'))clearTimeout(hideT);else if(cur)later()});
+ document.addEventListener('focusin',e=>{const a=e.target.closest?.(T);if(a){if(a.matches(':focus-visible'))show(a)}else if(cur&&!e.target.closest?.('.tip'))hide()});
+ // במגע: הקשה פותחת/סוגרת. בתוך כפתור או קישור ההקשה נשארת של הכפתור
+ document.addEventListener('click',e=>{const a=e.target.closest?.(T);
+  if(a&&!a.closest('a,button,label,.tag,.opt,[role=button]:not(.cn)')&&!hidden(a)&&(!fine.matches||a.classList.contains('cn'))){e.preventDefault();cur===a?hide():show(a);return}
+  if(!a&&cur&&!e.target.closest?.('.tip'))hide()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();else if(e.key==='Enter'&&e.target.classList?.contains('cn'))show(e.target)});
+ addEventListener('scroll',()=>{if(!cur)return;fine.matches?hide():show(cur)},{passive:true});
+ addEventListener('hashchange',()=>{hide();seen=new WeakMap()});
 })();

@@ -203,3 +203,10 @@ abbr.ab:focus-visible{outline:2px solid var(--water);outline-offset:2px}
 .tip::after{content:"";position:absolute;inset-inline-start:calc(50% - 6px);top:100%;border:6px solid transparent;border-top-color:var(--ink)}
 .tip.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--ink)}
 @media (prefers-reduced-motion:no-preference){.tip:not([hidden]){animation:tipin .12s ease-out}@keyframes tipin{from{opacity:0;transform:translateY(3px)}}}
+/* מושגים חוזרים */
+.cn{text-decoration:underline dashed var(--water);text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:help}
+.cn:focus-visible{outline:2px solid var(--water);outline-offset:2px;border-radius:2px}
+.recall .brief b:not(.rv) .cn{text-decoration:none}
+.tip{pointer-events:auto}
+.tip .more{display:block;margin-top:6px;padding-top:6px;border-top:1px solid light-dark(#ffffff33,#1D252133);color:light-dark(#9FD0F5,#2F6FA0);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.tip .more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
