@@ -194,3 +194,12 @@ input.search,textarea{width:100%;font:16px var(--body);padding:12px 14px;border:
 @media (max-width:980px){.home{grid-template-columns:1fr;grid-template-areas:'lt' 'map' 'lb'}.sheet{border:0;border-block:2px solid var(--ink)}.lb{padding-top:22px!important}}
 @media (max-width:760px){.links{display:none}.menu{display:block}.two{grid-template-columns:1fr}.mcols{grid-template-columns:1fr 1fr}body{font-size:17px}.t{font-size:15px}.rail button{font-size:0;justify-content:center}.rail button::before{font-size:22px}.legend h1{font-size:52px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ראשי תיבות */
+abbr.ab{text-decoration:underline dotted var(--contour);text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:help;border-radius:2px}
+abbr.ab:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.recall .brief b:not(.rv) abbr.ab,.recall .brief strong:not(.rv) abbr.ab{text-decoration:none;cursor:pointer}
+.tip{position:absolute;z-index:60;background:var(--ink);color:var(--sheet);font:400 15px/1.5 var(--body);padding:7px 11px 8px;border-radius:4px;box-shadow:0 4px 14px rgb(0 0 0/.22);pointer-events:none;direction:rtl;text-align:start}
+.tip b{font-weight:700;margin-inline-end:4px;color:light-dark(#F6D5DA,#FF8A97)}
+.tip::after{content:"";position:absolute;inset-inline-start:calc(50% - 6px);top:100%;border:6px solid transparent;border-top-color:var(--ink)}
+.tip.below::after{top:auto;bottom:100%;border-top-color:transparent;border-bottom-color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.tip:not([hidden]){animation:tipin .12s ease-out}@keyframes tipin{from{opacity:0;transform:translateY(3px)}}}

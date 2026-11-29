@@ -280,3 +280,56 @@ addEventListener('resize',()=>{const p=matchMedia('(max-width:980px)').matches;i
 lastPort=matchMedia('(max-width:980px)').matches;
 route();
 }
+
+/* ---------- ראשי תיבות: tooltip על כל ראשי תיבות באתר ---------- */
+(()=>{
+ const M=new Map(ABBR.map(([k,v])=>[k,v]));
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const esc2=k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/"/g,'["״]');
+ const keys=[...M.keys()].sort((a,b)=>b.length-a.length).map(esc2).join('|');
+ // קודם ראשי התיבות כמו שהם, ורק אם אין התאמה: עם אותיות שימוש (ה/ו/ב/ל/מ/ש/כ) לפניהם
+ const RX=new RegExp(`(?<![\\u05D0-\\u05EA])(?:(${keys})|([והבלמשכ]{1,3}?)(${keys}))(?![\\u05D0-\\u05EA])`,'g');
+ const norm=k=>k.replace(/״/g,'"');
+ const SKIP='script,style,textarea,input,svg,.ab,.tip,code,header.bar,h1';
+ function scan(root){
+  if(!root||root.nodeType!==1||root.closest?.(SKIP))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+   if(!/["״]/.test(n.data))return NodeFilter.FILTER_REJECT;
+   const p=n.parentElement;return !p||p.closest(SKIP)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach(n=>{const t=n.data;RX.lastIndex=0;let m,last=0,frag=null;
+   while((m=RX.exec(t))){const key=m[1]||m[3];const pre=m[1]?'':m[2];const def=M.get(norm(key));if(!def)continue;
+    frag=frag||document.createDocumentFragment();
+    frag.append(t.slice(last,m.index)+pre);
+    const a=document.createElement('abbr');a.className='ab';a.dataset.t=def;a.textContent=key;a.tabIndex=0;a.setAttribute('aria-label',`${key}: ${def}`);
+    frag.append(a);last=m.index+m[0].length}
+   if(frag){frag.append(t.slice(last));n.replaceWith(frag)}});
+ }
+ let q=new Set(),raf=0;
+ const flush=()=>{raf=0;const s=[...q];q.clear();s.forEach(scan)};
+ new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)q.add(n);else if(n.nodeType===3&&n.parentElement)q.add(n.parentElement)}));if(q.size&&!raf)raf=requestAnimationFrame(flush)})
+  .observe(document.body,{childList:true,subtree:true});
+ scan(document.body);
+
+ // tooltip אחד צף, ממוקם ליד המילה ונשאר בתוך המסך
+ const tip=document.createElement('div');tip.className='tip';tip.setAttribute('role','tooltip');tip.hidden=true;document.body.append(tip);
+ let cur=null;
+ const hidden=a=>{const b=a.closest('.recall b,.recall strong');return b&&!b.classList.contains('rv')};
+ function show(a){if(hidden(a))return;cur=a;tip.innerHTML=`<b>${esc(a.textContent)}</b> ${esc(a.dataset.t)}`;tip.hidden=false;
+  const r=a.getBoundingClientRect(),tw=Math.min(300,innerWidth-24);tip.style.maxWidth=tw+'px';
+  const th=tip.offsetHeight,tw2=tip.offsetWidth;
+  let x=r.left+r.width/2-tw2/2;x=Math.max(12,Math.min(x,innerWidth-tw2-12));
+  let y=r.top-th-8;const below=y<8;if(below)y=r.bottom+8;
+  tip.style.left=x+scrollX+'px';tip.style.top=y+scrollY+'px';tip.classList.toggle('below',below)}
+ function hide(){cur=null;tip.hidden=true}
+ const fine=matchMedia('(hover:hover) and (pointer:fine)');
+ document.addEventListener('mouseover',e=>{if(!fine.matches)return;const a=e.target.closest?.('.ab');if(a&&a!==cur)show(a);else if(!a&&cur)hide()});
+ document.addEventListener('focusin',e=>{const a=e.target.closest?.('.ab');if(a){if(a.matches(':focus-visible'))show(a)}else if(cur)hide()});
+ // במגע: לחיצה על ראשי תיבות בטקסט פותחת/סוגרת. בתוך כפתור או קישור הלחיצה נשארת של הכפתור
+ document.addEventListener('click',e=>{const a=e.target.closest?.('.ab');
+  if(a&&!fine.matches&&!a.closest('a,button,label,.tag,.opt,[role=button]')&&!hidden(a)){e.preventDefault();cur===a?hide():show(a);return}
+  if(!a&&cur)hide()},true);
+ addEventListener('scroll',()=>cur&&!fine.matches?show(cur):cur&&hide(),{passive:true});
+ addEventListener('hashchange',hide);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+})();
