@@ -70,7 +70,7 @@ function mapSVG(portrait){
   ${cur&&!reduce?`<circle class="ping" cx="${x}" cy="${y}" r="15" fill="none" stroke="var(--over)" stroke-width="3"/>`:''}
   <circle class="dot" cx="${x}" cy="${y}" r="15" fill="${d?'var(--over)':'var(--paper)'}" stroke="${d||p||cur?'var(--over)':'var(--ink)'}" stroke-width="${cur?4:2.5}"/>
   ${p?`<path d="M${x},${y-15} A15,15 0 0 0 ${x},${y+15} Z" fill="var(--over)"/>`:''}
-  <text x="${x}" y="${y+7}" text-anchor="middle" font-family="Karantina" font-weight="700" font-size="21" fill="${d?'#fff':'var(--ink)'}">${i+1}</text>
+  <text x="${x}" y="${y+6}" text-anchor="middle" font-family="Frank Ruhl Libre" font-weight="700" font-size="17" fill="${d?'#fff':'var(--ink)'}">${i+1}</text>
   ${(()=>{const L=wrap(s.t,portrait?30:17),fs=portrait?17:15;return `<text class="lbl" x="${x-24}" y="${y+6-(L.length-1)*fs*.55}" direction="rtl" font-family="Frank Ruhl Libre" font-size="${fs}" fill="var(--ink)" paint-order="stroke" stroke="var(--sheet)" stroke-width="5" stroke-linejoin="round">${L.map((l,j)=>`<tspan x="${x-24}" dy="${j?fs*1.1:0}">${esc(l)}</tspan>`).join('')}</text>`})()}</g>`}).join('');
  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="מפת המסלול: ${ST.length} תחנות ב-4 קטעים"><rect width="${W}" height="${H}" fill="var(--sheet)"/>${terr}${grid}${zn}${route}${dots}</svg>`;
 }
@@ -109,7 +109,7 @@ function station(id,step){
  const stp=steps(s);step=stp.includes(step)?step:stp[0];
  const i=SI[id],leg=legOf(s.leg),prev=ST[i-1],next=ST[i+1];
  app.innerHTML=`<div class="wrap"><div class="crumb"><a href="#map">מפה</a><span>/</span><span>${esc(leg.name)}</span><span>/</span><span>תחנה ${i+1} מתוך ${ST.length}</span></div>
- <div class="sthead">${stDone(s)?`<div class="passed" id="stamp">עבר</div>`:''}<h1>${esc(s.t)}</h1><div class="src">מקורות: ${s.sec.map(([p,k])=>esc(byPart[p].sections[k].src||'')).filter((v,j,a)=>a.indexOf(v)===j).join('; ')}</div></div>
+ <div class="sthead">${stDone(s)?`<div class="passed" id="stamp">עבר</div>`:''}<h1>${esc(s.t)}</h1><div class="src">מקורות: ${s.sec.map(([p,k])=>ltr(esc(byPart[p].sections[k].src||''))).filter((v,j,a)=>a.indexOf(v)===j).join('; ')}</div></div>
  <nav class="rail" style="--n:${stp.length}" aria-label="שלבי התחנה">${stp.map(k=>`<button data-k="${k}" class="${k===step?'on':''} ${stepDone(s,k)?'ok':''}" aria-current="${k===step}">${STEPNAME[k]}</button>`).join('')}</nav>
  <div id="panel" class="panel"></div>
  <div class="next">${prev?`<a class="ghost" href="#st/${prev.id}" style="text-decoration:none;color:var(--ink)">תחנה קודמת</a>`:'<span></span>'}${next?`<a class="ghost" href="#st/${next.id}" style="text-decoration:none;color:var(--ink)">לתחנה הבאה: ${esc(next.t)}</a>`:`<a class="ghost" href="#exam" style="text-decoration:none;color:var(--ink)">למבחן ההסמכה</a>`}</div></div>`;
