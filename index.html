@@ -3,22 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>מכינת אמ"ן: לומדים למבחן</title>
-<meta name="description" content="סיכומים, קטעי וידאו, שאלות תרגול וכרטיסיות לקראת מבחן המכינה המתוקשבת של אמ&quot;ן">
+<title>מכינת אמ"ן: מסלול הכנה</title>
+<meta name="description" content="מסלול הכנה למבחן המכינה המתוקשבת של אמ&quot;ן: 25 תחנות, תרגילים, קטעי וידאו ומבחן הסמכה">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Heebo:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header class="top"><div class="in">
-<a class="brand" href="#home">מכינת אמ"ן<small>חזרה למבחן</small></a>
-<nav class="tabs" id="nav" aria-label="ניווט ראשי"></nav>
-</div></header>
+<header class="bar">
+ <a class="logo" href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg>מכינת אמ"ן</a>
+ <button class="menu" id="menu" aria-expanded="false" aria-controls="drawer">תפריט</button>
+ <nav class="links" id="links"></nav>
+</header>
+<aside class="drawer" id="drawer" aria-label="כל התחנות"></aside>
 <main id="app"></main>
-<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box">
-<div class="bar2"><b id="mt"></b><button class="x" id="mx" aria-label="סגירה">×</button></div>
-<div class="player" id="mp"></div></div></div>
-<footer>נבנה מתוך חומרי המכינה המתוקשבת: סיכום תורה אגפית, מבנה אמ"ן, הכרת זירות האויב, וחומרי האסלאם. בכל כרטיס מצוין המקור.</footer>
 <script>const PARTS=[],Q=[];</script>
 <script src="js/data/p1.js"></script>
 <script src="js/data/p2.js"></script>
@@ -29,6 +27,8 @@
 <script src="js/data/q2.js"></script>
 <script src="js/data/q3.js"></script>
 <script src="js/data/terms.js"></script>
+<script src="js/data/stations.js"></script>
+<script src="js/data/qmap.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
