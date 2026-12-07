@@ -15,7 +15,11 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- data ---------- */
 const byPart=Object.fromEntries(PARTS.map(p=>[p.id,p]));
-const QS=Q.map(([p,q,o,a,x],i)=>({id:hash(q),p,q,o,a,x,st:QST[i]}));
+const QS=Q.map(([p,q,o,a,x],i)=>({id:hash(q),p,q,o,a,x,st:QST[i],src:'site'}));
+// מאגר נוסף: שאלות סיכום אסלאם, קמנ"ים 201. רק במבחן ובתיק הטעויות, לא במחסומים
+const QK=(typeof Q201!=='undefined'?Q201:[]).map(([st,q,o,a,x])=>({id:hash('k201:'+q),p:'k201',q,o,a,x,st,src:'k201'}));
+const ALLQ=QS.concat(QK);
+const BANKS=[['site','מאגר האתר',QS.length],['k201','שאלות סיכום אסלאם, קמנ"ים 201',QK.length]];
 const SI=Object.fromEntries(ST.map((s,i)=>[s.id,i]));
 const legOf=id=>LEGS.find(l=>l.id===id);
 const SHORT={L1:'מבוא',L2:'מבנה אמ"ן',L3:'זירות',L4:'אסלאם'};
@@ -95,7 +99,7 @@ function home(){
  <a class="go" href="#st/${nx.id}">${done?'ממשיכים':'מתחילים'} בתחנה ${SI[nx.id]+1}<b>${esc(nx.t)}</b></a>
  <div class="tally"><div><b>${done}</b><span>תחנות עברו</span></div><div><b>${S.stats.a?Math.round(S.stats.c/S.stats.a*100)+'%':'-'}</b><span>תשובות נכונות</span></div><div><b>${days}</b><span>ימים למבחן</span></div></div>
  </div><div class="legend lb"><div class="keymap"><span><i></i>טרם התחלת</span><span><i class="p"></i>בתהליך</span><span><i class="d"></i>עברת את המחסום</span><span>הקו המקווקו מראה את המשך המסלול. אפשר ללחוץ על כל תחנה.</span></div>
- <div class="tools"><a href="#review">תיק טעויות <small>${Object.keys(S.wrong).length} שאלות</small></a><a href="#exam">מבחן הסמכה <small>${QS.length} במאגר</small></a><a href="#cards">כרטיסיות <small>${TERMS.length} מושגים</small></a><a href="#night">לילה לפני <small>כל העיקר בעמוד אחד</small></a></div></div></div>`;
+ <div class="tools"><a href="#review">תיק טעויות <small>${Object.keys(S.wrong).length} שאלות</small></a><a href="#exam">מבחן הסמכה <small>${ALLQ.length} שאלות בשני מאגרים</small></a><a href="#exam/k201">סיכום אסלאם 201 <small>${QK.length} שאלות</small></a><a href="#cards">כרטיסיות <small>${TERMS.length} מושגים</small></a><a href="#night">לילה לפני <small>כל העיקר בעמוד אחד</small></a></div></div></div>`;
  app.querySelectorAll('.stn').forEach(g=>{const go=()=>location.hash='st/'+g.dataset.s;g.onclick=go;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
 }
 
@@ -201,7 +205,7 @@ function record(q,ok){S.stats.a++;if(ok){S.stats.c++;delete S.wrong[q.id]}else S
 const prep=q=>({...q,ord:q.o.length===2?[0,1]:shuf(q.o.map((_,i)=>i))});
 function runQuiz(P,qs,{mode='practice',title='',onEnd}){
  let i=0;const ans=[];const t0=Date.now();qs=qs.map(prep);
- const show=()=>{const q=qs[i];P.innerHTML=`<div class="q"><div class="pbar"><i style="width:${i/qs.length*100}%"></i></div><div class="meta"><span>${esc(title)} שאלה ${i+1} מתוך ${qs.length}</span><span>${esc(LEGS.find(l=>l.id===ST[SI[q.st]].leg).name)}</span></div>
+ const show=()=>{const q=qs[i];P.innerHTML=`<div class="q"><div class="pbar"><i style="width:${i/qs.length*100}%"></i></div><div class="meta"><span>${esc(title)} שאלה ${i+1} מתוך ${qs.length}</span><span>${q.src==='k201'?'מאגר קמנ"ים 201':esc(LEGS.find(l=>l.id===ST[SI[q.st]].leg).name)}</span></div>
   <div class="qq">${esc(q.q)}</div>${q.ord.map(k=>`<button class="opt" data-k="${k}">${esc(q.o[k])}</button>`).join('')}<div id="fb"></div>
   <div class="next"><span></span><button class="primary" id="nx" hidden>${i+1<qs.length?'הבאה':'סיום'}</button></div></div>`;
   P.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,ok=k===q.a;ans[i]=k;record(q,ok);P.querySelectorAll('.opt').forEach(o=>o.disabled=true);
@@ -226,12 +230,16 @@ function checkpoint(s,P){
 /* ---------- pages ---------- */
 function page(h,lead,body){app.innerHTML=`<div class="wrap page"><h1>${h}</h1><p class="lead">${lead}</p>${body}</div>`}
 function exam(){
- const sel=new Set(LEGS.map(l=>l.id));let n=40,mode='exam';
- const draw=()=>{const pool=QS.filter(q=>sel.has(ST[SI[q.st]].leg));
-  page('מבחן הסמכה','שאלות מכל המסלול, בלי משוב עד הסוף ועם שעון. בסיום תקבל ציון לפי קטע ורשימה של מה לחזור עליו.',`<div class="q"><h3 style="font-size:28px">קטעים</h3><div class="chips" id="lg">${LEGS.map(l=>`<button class="chip ${sel.has(l.id)?'on':''}" data-l="${l.id}">${esc(l.name)}</button>`).join('')}</div>
+ const sel=new Set(LEGS.map(l=>l.id));const bk=new Set(['site']);let n=40,mode='exam';
+ const fromHash=(location.hash.split('/')[1]||'');if(fromHash==='k201'){bk.clear();bk.add('k201');sel.clear();sel.add('L4')}
+ const draw=()=>{const pool=ALLQ.filter(q=>bk.has(q.src)&&sel.has(ST[SI[q.st]].leg));
+  page('מבחן הסמכה','שאלות מכל המסלול, בלי משוב עד הסוף ועם שעון. בסיום תקבל ציון ורשימה של מה לחזור עליו.',`<div class="q"><h3 style="font-size:28px">מאגר</h3><div class="chips" id="bk">${BANKS.map(([k,t,c])=>`<button class="chip ${bk.has(k)?'on':''}" data-b="${k}">${esc(t)} <small>(${c})</small></button>`).join('')}</div>
+  <p class="mn" style="margin:6px 0 0">מאגר קמנ"ים 201 עוסק רק באסלאם. אפשר לבחור את שני המאגרים יחד.</p>
+  <h3 style="font-size:28px;margin-top:14px">קטעים</h3><div class="chips" id="lg">${LEGS.map(l=>`<button class="chip ${sel.has(l.id)?'on':''}" data-l="${l.id}">${esc(l.name)}</button>`).join('')}</div>
   <h3 style="font-size:28px;margin-top:14px">אורך</h3><div class="chips" id="ln">${[20,40,80].map(x=>`<button class="chip ${n===x?'on':''}" data-n="${x}">${x} שאלות</button>`).join('')}</div>
   <h3 style="font-size:28px;margin-top:14px">משוב</h3><div class="chips" id="md"><button class="chip ${mode==='exam'?'on':''}" data-m="exam">רק בסוף</button><button class="chip ${mode==='practice'?'on':''}" data-m="practice">אחרי כל שאלה</button></div>
   <div class="next"><span></span><button class="primary" id="go" ${pool.length?'':'disabled'}>התחל ${Math.min(n,pool.length)} שאלות</button></div></div><div id="ex"></div>`);
+  app.querySelectorAll('#bk .chip').forEach(b=>b.onclick=()=>{bk.has(b.dataset.b)?bk.delete(b.dataset.b):bk.add(b.dataset.b);draw()});
   app.querySelectorAll('#lg .chip').forEach(b=>b.onclick=()=>{sel.has(b.dataset.l)?sel.delete(b.dataset.l):sel.add(b.dataset.l);draw()});
   app.querySelectorAll('#ln .chip').forEach(b=>b.onclick=()=>{n=+b.dataset.n;draw()});
   app.querySelectorAll('#md .chip').forEach(b=>b.onclick=()=>{mode=b.dataset.m;draw()});
@@ -239,7 +247,7 @@ function exam(){
  draw();
 }
 function review(){
- const qs=QS.filter(q=>S.wrong[q.id]).sort((a,b)=>S.wrong[b.id]-S.wrong[a.id]);
+ const qs=ALLQ.filter(q=>S.wrong[q.id]).sort((a,b)=>S.wrong[b.id]-S.wrong[a.id]);
  page('תיק טעויות',qs.length?`${qs.length} שאלות שטעית בהן. תשובה נכונה מוציאה את השאלה מהתיק.`:'התיק ריק. כל טעות במחסום או במבחן נכנסת לכאן, עד שעונים עליה נכון.',qs.length?`<div id="rv"></div>`:`<a class="primary" href="#st/${nextSt().id}" style="text-decoration:none;display:inline-block">לתחנה הבאה במסלול</a>`);
  if(qs.length)runQuiz($('#rv'),qs.slice(0,15),{title:'תיק טעויות.',onEnd:(p,el)=>{el.innerHTML=`<div class="next"><span></span><button class="primary" id="ag">סבב נוסף</button></div>`;$('#ag').onclick=review}});
 }
